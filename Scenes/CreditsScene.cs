@@ -18,7 +18,7 @@ namespace AnamnesisDalanMulih.Scenes
             "Dosen Pengampu: Agi Putra Kharisma",
             "",
             "Aset & atribusi:",
-            "(isi nama kreator + lisensi di sini)"
+            "Audio: Alarik Muhamad Nakharry"
         };
 
         private readonly IGameContext _game;

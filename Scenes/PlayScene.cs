@@ -28,6 +28,7 @@ namespace AnamnesisDalanMulih.Scenes
 
         private float _respawnX, _respawnY;
         private float _time;
+        private float _shake;
         private bool _debug;
         private bool _hiddenHintShown;
 
@@ -127,6 +128,7 @@ namespace AnamnesisDalanMulih.Scenes
         {
             InputState input = _game.Input;
             _time += dt;
+            _shake = Math.Max(0f, _shake - dt);
             TickToasts(dt);
             if (input.DebugToggle) _debug = !_debug;
 
@@ -138,7 +140,7 @@ namespace AnamnesisDalanMulih.Scenes
 
             if (input.Cancel)
             {
-                _game.ChangeScene(new MenuScene(_game));
+                _game.ChangeScene(new PauseScene(_game, this));
                 return;
             }
 
@@ -207,6 +209,8 @@ namespace AnamnesisDalanMulih.Scenes
                 {
                     s.Dead = true;
                     _state.Hp--;
+                    AudioManager.Play("hit");
+                    _shake = 0.18f;
                     if (_state.Hp <= 0) { GameOver(); return true; }
                     _player.Hurt(s.VX >= 0f ? 1 : -1);
                 }
@@ -223,6 +227,8 @@ namespace AnamnesisDalanMulih.Scenes
             if (!pit && !spike) return false;
 
             _state.Hp--;
+                    AudioManager.Play("hit");
+                    _shake = 0.18f;
             if (_state.Hp <= 0) { GameOver(); return true; }
 
             _player.Respawn(_respawnX - Player.Width / 2f, _respawnY - Player.Height);
@@ -239,6 +245,7 @@ namespace AnamnesisDalanMulih.Scenes
                 if (r == HitResult.Stomp)
                 {
                     bool damaged = e.Hit(1);
+                    if (damaged) { AudioManager.Play("deal-damage"); _shake = 0.12f; }
                     _player.Throw(ThrowDirection(e), input.JumpHeld);
                     if (!damaged && e.Hidden && !_hiddenHintShown)
                     {
@@ -255,6 +262,8 @@ namespace AnamnesisDalanMulih.Scenes
                 else if (r == HitResult.PlayerHurt)
                 {
                     _state.Hp--;
+                    AudioManager.Play("hit");
+                    _shake = 0.18f;
                     if (_state.Hp <= 0) { GameOver(); return true; }
                     _player.Hurt(_player.CenterX < e.CenterX ? -1 : 1);
                 }
@@ -343,6 +352,7 @@ namespace AnamnesisDalanMulih.Scenes
 
                 if (d.CanOpen(_state))
                 {
+                    AudioManager.Play("stage-clear");
                     if (d.NextArea >= 0 && d.NextArea < Areas.Count)
                         _game.ChangeScene(new IntroScene(_game, _state, d.NextArea));
                     else
@@ -355,6 +365,7 @@ namespace AnamnesisDalanMulih.Scenes
 
         private void GameOver()
         {
+            AudioManager.Play("death");
             _snapshot.Deaths = _state.Deaths + 1;
             _snapshot.Hp = _snapshot.MaxHp;
             _game.ChangeScene(new GameOverScene(_game, _snapshot, _areaIndex));
@@ -366,6 +377,11 @@ namespace AnamnesisDalanMulih.Scenes
             g.Clear(_def.Bg);
 
             int cx = _camera.X, cy = _camera.Y;
+            if (GameSettings.Current.ScreenShake && _shake > 0f)
+            {
+                cx += (int)Math.Round(Math.Sin(_shake * 130f) * 2);
+                cy += (int)Math.Round(Math.Cos(_shake * 110f) * 2);
+            }
             _map.Draw(g, cx, cy);
 
             foreach (Checkpoint c in _def.Checkpoints) c.Draw(g, cx, cy);
