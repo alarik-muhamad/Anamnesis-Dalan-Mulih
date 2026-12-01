@@ -48,6 +48,14 @@ namespace AnamnesisDalanMulih.Engine
             Pending.Clear();
         }
 
+        // Fade text together with the gameplay backbuffer.
+        public static void FadeQueuedText(float fade)
+        {
+            float visible = 1f - System.Math.Clamp(fade, 0f, 1f);
+            foreach (TextItem item in Pending)
+                item.Color = Color.FromArgb((int)(item.Color.A * visible), item.Color);
+        }
+
         private static void Queue(string text, Font font, Color color, RectangleF area,
                                   StringAlignment align, StringAlignment valign, bool wrap)
         {
