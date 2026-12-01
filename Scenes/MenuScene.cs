@@ -7,7 +7,7 @@ namespace AnamnesisDalanMulih.Scenes
     public sealed class MenuScene : IScene
     {
         private readonly IGameContext _game;
-        private readonly string[] _items = { "Mulai", "Credits", "Keluar" };
+        private readonly string[] _items = { "Mulai", "Settings", "Credits", "Keluar" };
         private int _index;
 
         public MenuScene(IGameContext game) { _game = game; }
@@ -24,8 +24,9 @@ namespace AnamnesisDalanMulih.Scenes
                 switch (_index)
                 {
                     case 0: _game.ChangeScene(new IntroScene(_game, new GameState(), 0)); break;
-                    case 1: _game.ChangeScene(new CreditsScene(_game)); break;
-                    case 2: _game.Quit(); break;
+                    case 1: _game.ChangeScene(new SettingsScene(_game, this)); break;
+                    case 2: _game.ChangeScene(new CreditsScene(_game)); break;
+                    case 3: _game.Quit(); break;
                 }
             }
         }
@@ -41,7 +42,7 @@ namespace AnamnesisDalanMulih.Scenes
             int w = 120, h = 20, x = (GameWindow.ViewW - w) / 2;
             for (int i = 0; i < _items.Length; i++)
             {
-                Rectangle r = new Rectangle(x, 78 + i * 28, w, h);
+                Rectangle r = new Rectangle(x, 66 + i * 23, w, h);
                 Ui.DrawButton(g, r, _items[i], i == _index);
             }
 

@@ -3,7 +3,7 @@ using System.Drawing;
 
 namespace AnamnesisDalanMulih.Game
 {
-    public enum ItemId { None = 0, EmeraldPendant, Herb, Letter, GateKey }
+    public enum ItemId { None = 0, EmeraldPendant, Herb, Letter, GateKey, MemoryFragment }
 
     public enum Ending { Indecisive, Criminal, GoodSamaritan, Bad }
 
@@ -28,6 +28,7 @@ namespace AnamnesisDalanMulih.Game
             { ItemId.EmeraldPendant, new ItemInfo("Liontin Zamrud", 'L', Color.FromArgb(60, 230, 150), true, false) },
             { ItemId.Herb, new ItemInfo("Ramuan", 'R', Color.FromArgb(240, 150, 200), false, true) },
             { ItemId.Letter, new ItemInfo("Surat Bu Lastri", 'S', Color.FromArgb(240, 230, 170), false, false) },
+            { ItemId.MemoryFragment, new ItemInfo("Fragmen Ingatan", 'F', Color.Cyan, true, false) },
             { ItemId.GateKey, new ItemInfo("Kunci Gerbang", 'K', Color.FromArgb(255, 215, 70), true, false) }
         };
 
@@ -45,6 +46,7 @@ namespace AnamnesisDalanMulih.Game
         public int GoodActs;
         public int BadActs;
         public int Deaths;
+        public int MemoryFragments;
         public ItemId[] Slots = new ItemId[SlotCount];
         public HashSet<string> Flags = new HashSet<string>();
 
@@ -108,6 +110,7 @@ namespace AnamnesisDalanMulih.Game
             c.GoodActs = GoodActs;
             c.BadActs = BadActs;
             c.Deaths = Deaths;
+            c.MemoryFragments = MemoryFragments;
             c.Slots = (ItemId[])Slots.Clone();
             c.Flags = new HashSet<string>(Flags);
             return c;

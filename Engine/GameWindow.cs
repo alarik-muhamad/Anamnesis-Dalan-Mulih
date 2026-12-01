@@ -65,6 +65,7 @@ namespace AnamnesisDalanMulih.Engine
             ChangeScene(new MenuScene(this));
             ApplyPendingScene();
 
+            AudioManager.Start();
             Application.Idle += OnIdle;
         }
 
@@ -117,6 +118,7 @@ namespace AnamnesisDalanMulih.Engine
             }
 
             if (!_running) return;
+            AudioManager.Update();
 
             _gfx.Clear(Color.Black);
             Ui.BeginFrame();            // teks dicatat dulu, digambar di OnPaint pada resolusi layar
@@ -145,6 +147,7 @@ namespace AnamnesisDalanMulih.Engine
         {
             _running = false;
             Application.Idle -= OnIdle;
+            AudioManager.Shutdown();
             base.OnFormClosed(e);
         }
 
