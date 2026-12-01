@@ -136,12 +136,26 @@ namespace AnamnesisDalanMulih.Scenes
         /// forced = true (hadiah NPC): pemain harus membuang sesuatu. false (item lantai): boleh ditinggalkan.
         /// Item penting (Liontin, Kunci) tidak bisa dibuang.
         /// </summary>
+        private static void PlayPickupSound(ItemId item)
+        {
+            AudioManager.Play(item switch
+            {
+                ItemId.EmeraldPendant => "pickup-pendant",
+                ItemId.Herb => "pickup-herb",
+                ItemId.Letter => "pickup-letter",
+                ItemId.GateKey => "pickup-key",
+                ItemId.MemoryFragment => "pickup-memory",
+                _ => "pickup-item"
+            });
+        }
+
         private void GiveItemInternal(ItemId item, bool forced, Pickup source)
         {
             ItemInfo info = Items.Get(item);
             if (_state.TryAdd(item))
             {
                 if (source != null) source.Taken = true;
+                PlayPickupSound(item);
                 Toast("Mendapat: " + info.Name);
                 return;
             }
@@ -158,6 +172,7 @@ namespace AnamnesisDalanMulih.Scenes
                 {
                     _state.Slots[slot] = item;
                     if (source != null) source.Taken = true;
+                    PlayPickupSound(item);
                     Toast("Membuang " + old.Name + ", mendapat " + info.Name);
                 }, null));
             }
@@ -260,6 +275,7 @@ namespace AnamnesisDalanMulih.Scenes
             {
                 if (_state.Hp >= _state.MaxHp) { Toast("HP sudah penuh"); return; }
                 _state.Hp++;
+                AudioManager.Play("heal");
                 Burst(_player.CenterX, _player.Y, Color.LightGreen, "+1 HP");
                 _state.Slots[i] = ItemId.None;
                 Toast("Ramuan dipakai: HP +1");
@@ -376,6 +392,15 @@ namespace AnamnesisDalanMulih.Scenes
                 }
                 if (p.Declined) continue;
 
+                if (p.Item == ItemId.MemoryFragment)
+                {
+                    p.Taken = true;
+                    _state.MemoryFragments++;
+                    PlayPickupSound(p.Item);
+                    Burst(p.X + 5, p.Y, Color.Cyan, "+1 Fragmen");
+                    Toast("Fragmen ingatan: " + _state.MemoryFragments + "/3");
+                    continue;
+                }
                 GiveItemInternal(p.Item, false, p);
                 if (_dialog.Active) return;
             }
@@ -389,6 +414,7 @@ namespace AnamnesisDalanMulih.Scenes
 
                 foreach (Checkpoint other in _def.Checkpoints) other.Active = false;
                 c.Active = true;
+                AudioManager.Play("checkpoint");
                 _respawnX = c.X;
                 _respawnY = c.Y;
 
@@ -473,6 +499,7 @@ namespace AnamnesisDalanMulih.Scenes
 
             DrawLowHp(g);
             DrawHud(g);
+            if (_areaIndex == 2 && !_dialog.Active) DrawMemoryHud(g);
             if (!_dialog.Active)
             {
                 DrawAreaBanner(g);
@@ -529,6 +556,20 @@ namespace AnamnesisDalanMulih.Scenes
             Ui.FillBox(g, new Rectangle(0, GameWindow.ViewH - 3, GameWindow.ViewW, 3), c);
             Ui.FillBox(g, new Rectangle(0, 3, 3, GameWindow.ViewH - 6), c);
             Ui.FillBox(g, new Rectangle(GameWindow.ViewW - 3, 3, 3, GameWindow.ViewH - 6), c);
+        }
+
+        private void DrawMemoryHud(Graphics g)
+        {
+            Ui.FillBox(g, new Rectangle(104, 3, 112, 15), Color.FromArgb(210,18,20,30));
+            Ui.DrawCentered(g, "Fragmen " + _state.MemoryFragments + "/3", Ui.Small, Color.Cyan, 6);
+            foreach (Enemy e in _def.Enemies)
+            {
+                if (e.Name != "Penyesalan" || !e.Alive || Math.Abs(e.CenterX - _player.CenterX) > 160f) continue;
+                Ui.FillBox(g, new Rectangle(85, 22, 150, 24), Color.FromArgb(220,18,20,30));
+                Ui.DrawCentered(g, "Penyesalan - Fase " + (e.Enraged ? "2" : "1") + "  " + e.Hp + "/" + e.MaxHp, Ui.Small, Color.WhiteSmoke, 24);
+                Ui.FillBox(g, new Rectangle(91, 36, 138, 6), Color.FromArgb(65,45,65));
+                Ui.FillBox(g, new Rectangle(91, 36, 138 * e.Hp / e.MaxHp, 6), e.Enraged ? Color.OrangeRed : Color.MediumPurple);
+            }
         }
 
         private void DrawHud(Graphics g)

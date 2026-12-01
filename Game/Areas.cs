@@ -8,9 +8,9 @@ namespace AnamnesisDalanMulih.Game
     /// Karma: tiap pilihan moral memanggil AddKarma(+1 / -1). Ending dihitung dari total karma.
     /// Batas aman teks: sekitar 150 karakter per kotak dialog, 28 karakter per pilihan.
     /// </summary>
-    public static class Areas
+    public static partial class Areas
     {
-        public const int Count = 3;
+        public const int Count = 4;
 
         // Tanah ada di baris 10 (y = 160). Posisi dalam tile.
         private const int GroundRow = 10;
@@ -23,6 +23,7 @@ namespace AnamnesisDalanMulih.Game
             {
                 case 0: return Area1();
                 case 1: return Area2();
+                case 2: return MemoryValley();
                 default: return Area3();
             }
         }
@@ -351,7 +352,7 @@ namespace AnamnesisDalanMulih.Game
         private static AreaDef Area3()
         {
             AreaDef a = new AreaDef();
-            a.Title = "AREA 3 - GERBANG PULANG";
+            a.Title = "AREA 4 - GERBANG PULANG";
             a.Level = "Levels/area3.csv";
             a.Bg = Color.FromArgb(16, 14, 30);
             a.Intro = new string[]

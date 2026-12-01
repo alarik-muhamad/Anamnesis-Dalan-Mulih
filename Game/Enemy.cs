@@ -13,7 +13,7 @@ namespace AnamnesisDalanMulih.Game
     /// Hider   : bergantian terbuka dan bersembunyi (garis putus-putus = kebal dan tidak berbahaya).
     /// Slammer : bergetar -> melompat dan membanting -> gelombang di lantai kiri-kanan -> lelah.
     /// </summary>
-    public enum EnemyBehavior { Patrol, Charger, Shooter, Hider, Slammer }
+    public enum EnemyBehavior { Patrol, Charger, Shooter, Hider, Slammer, Regret }
 
     /// <summary>
     /// Musuh berupa kotak bermata marah dengan lifebar dan nametag.
@@ -22,7 +22,7 @@ namespace AnamnesisDalanMulih.Game
     /// </summary>
     public sealed class Enemy : Body
     {
-        private enum EState { Patrol, Windup, Dash, Tired, Hidden, Jump }
+        private enum EState { Patrol, Windup, Dash, Tired, Hidden, Jump, Volley }
 
         private const float HopSpeed = 230f;
 
@@ -58,6 +58,9 @@ namespace AnamnesisDalanMulih.Game
         private float _tiredLimit = ChargerTired;
         private int _dir = -1;
         private float _hopTimer = 1.2f;
+        private bool _regretRanged;
+        private int _regretShots;
+        private float _regretNextShot;
         private float _windupBonus;   // tambahan waktu tanda saat membalas (memberi pemain waktu mendarat)
 
         public Enemy(string name, float x, float y, int w, int h, int hp, float speed, Color color)
@@ -80,6 +83,7 @@ namespace AnamnesisDalanMulih.Game
                     case EnemyBehavior.Charger:
                     case EnemyBehavior.Shooter:
                     case EnemyBehavior.Slammer:
+                    case EnemyBehavior.Regret:
                         return _state == EState.Windup;
                     case EnemyBehavior.Hider:
                         return _state == EState.Patrol && _stateTime > HiderExposed - 0.5f;
@@ -95,7 +99,7 @@ namespace AnamnesisDalanMulih.Game
             get
             {
                 if (Hidden) return Name + " [kebal]";
-                if (_state == EState.Tired && (Behavior == EnemyBehavior.Charger || Behavior == EnemyBehavior.Slammer))
+                if (_state == EState.Tired && (Behavior == EnemyBehavior.Charger || Behavior == EnemyBehavior.Slammer || Behavior == EnemyBehavior.Regret))
                     return Name + " [lelah]";
                 return Name;
             }
@@ -171,6 +175,7 @@ namespace AnamnesisDalanMulih.Game
                 case EnemyBehavior.Shooter: UpdateShooter(player, shots); break;
                 case EnemyBehavior.Hider: UpdateHider(dt); break;
                 case EnemyBehavior.Slammer: UpdateSlammer(player, shots); break;
+                case EnemyBehavior.Regret: UpdateRegret(player, shots); break;
                 default: VX = Speed <= 0f ? 0f : _dir * Speed; break;
             }
 
@@ -341,6 +346,61 @@ namespace AnamnesisDalanMulih.Game
             }
         }
 
+        // Penyesalan: alternate a grounded dash with a ranged volley.
+        private void UpdateRegret(Player p, List<Projectile> shots)
+        {
+            bool rage = Enraged;
+            switch (_state)
+            {
+                case EState.Patrol:
+                    VX = _dir * Speed;
+                    if (OnGround && Sees(p, 145f, 65f) && _stateTime >= (rage ? 0.65f : 1.2f))
+                    {
+                        FaceToward(p);
+                        SetState(EState.Windup);
+                    }
+                    break;
+                case EState.Windup:
+                    VX = 0f;
+                    FaceToward(p);
+                    if (_stateTime >= (rage ? 0.45f : 0.75f))
+                    {
+                        if (_regretRanged)
+                        {
+                            _regretShots = rage ? 3 : 1;
+                            _regretNextShot = 0f;
+                            SetState(EState.Volley);
+                        }
+                        else SetState(EState.Dash);
+                        _regretRanged = !_regretRanged;
+                    }
+                    break;
+                case EState.Dash:
+                    VX = _dir * (rage ? 185f : 135f);
+                    if (_stateTime >= 0.55f) { VX = 0f; SetState(EState.Tired); }
+                    break;
+                case EState.Volley:
+                    VX = 0f;
+                    if (_regretShots > 0 && _stateTime >= _regretNextShot)
+                    {
+                        float bx = _dir > 0 ? X + W : X - 6f;
+                        shots.Add(new Projectile(ProjectileKind.Bullet, bx, Y + H / 2f - 3f, 6, 6,
+                            _dir * (rage ? 115f : 85f), 0f, 3f, Color));
+                        _regretShots--;
+                        _regretNextShot = _stateTime + 0.22f;
+                    }
+                    if (_regretShots == 0 && _stateTime >= _regretNextShot) SetState(EState.Tired);
+                    break;
+                case EState.Tired:
+                    VX = 0f;
+                    if (_stateTime >= (rage ? 0.95f : 1.35f)) SetState(EState.Patrol);
+                    break;
+                default:
+                    SetState(EState.Patrol);
+                    break;
+            }
+        }
+
         private bool GroundAhead(Tilemap map)
         {
             float probeX = _dir > 0 ? X + W + 1f : X - 1f;
@@ -379,7 +439,7 @@ namespace AnamnesisDalanMulih.Game
             if (fill > 0) Ui.FillBox(g, new Rectangle(bx + 1, by + 1, fill, 2), Color.FromArgb(230, 60, 80));
 
             // Tanda bahaya
-            if (tell && (Behavior == EnemyBehavior.Charger || Behavior == EnemyBehavior.Slammer))
+            if (tell && (Behavior == EnemyBehavior.Charger || Behavior == EnemyBehavior.Slammer || Behavior == EnemyBehavior.Regret))
                 Ui.DrawText(g, "!", Ui.Body, Color.FromArgb(255, 230, 90), x + W / 2 - 2, y - 19);
             if (tell && Behavior == EnemyBehavior.Shooter)
                 Ui.FillBox(g, new Rectangle(FacingRight ? x + W : x - 3, y + H / 2 - 1, 3, 3), Color.White); // titik bidik
